@@ -11,6 +11,9 @@
 !> \author Pedro Peixoto
 !> \date   17 November 2026
 !> \details
+!>  config_horizontal_operator selects the operators at once ('trsk' or
+!>  'consistent'); atm_horizontal_operator_resolve gives its choice to the options
+!>  below that are left at 'suite' and turns on config_edge_midpoint_flux.
 !>  Weights computed once at start-up from the positions of the cell generators
 !>  and of the Voronoi vertices:
 !>   - config_ke_reconstruction: the velocity vector at cells and vertices from the
@@ -45,7 +48,7 @@
 module mpas_atm_consistent_operators
 
    use mpas_kind_types, only : RKIND, R8KIND, StrKIND
-   use mpas_derived_types, only : mpas_pool_type, MPAS_LOG_CRIT
+   use mpas_derived_types, only : mpas_pool_type, MPAS_LOG_CRIT, MPAS_LOG_ERR
    use mpas_pool_routines, only : mpas_pool_get_array, mpas_pool_get_dimension, mpas_pool_get_config
    use mpas_log, only : mpas_log_write
    use mpas_timer, only : mpas_timer_start, mpas_timer_stop
@@ -54,7 +57,8 @@ module mpas_atm_consistent_operators
    implicit none
 
    private
-   public :: atm_consistent_operators_init, atm_compute_edge_fluxes, atm_compute_midpoint_fluxes, atm_edge_midpoint_ruavg
+   public :: atm_horizontal_operator_resolve, atm_consistent_operators_init, atm_compute_edge_fluxes, &
+             atm_compute_midpoint_fluxes, atm_edge_midpoint_ruavg
 
    ! Unknowns of the least-squares fit of a linear vector field (a, b) + G x, with components a, b along the
    ! basis vectors e1, e2 and offsets x along them: a, b, da/dx1, db/dx1, da/dx2, db/dx2
@@ -74,6 +78,75 @@ module mpas_atm_consistent_operators
 
 
    contains
+
+
+   !-----------------------------------------------------------------------
+   !  routine atm_horizontal_operator_resolve
+   !
+   !> \brief Applies config_horizontal_operator to the individual operator options
+   !> \author Pedro Peixoto
+   !> \date   27 November 2026
+   !> \details
+   !>  Called from atm_setup_packages before the packages are set, so that every
+   !>  later reader sees the resolved values. config_tangential_reconstruction and
+   !>  config_ke_reconstruction left at 'suite' become 'trsk' with
+   !>  config_horizontal_operator = 'trsk', and 'perot' and 'lsq2' with 'consistent',
+   !>  which also sets config_edge_midpoint_flux. Other values are kept. Returns a
+   !>  non-zero ierr for an unknown config_horizontal_operator.
+   !
+   !-----------------------------------------------------------------------
+   subroutine atm_horizontal_operator_resolve(configs, ierr)
+
+      implicit none
+
+      type (mpas_pool_type), intent(inout) :: configs
+      integer, intent(out) :: ierr
+
+      character (len=StrKIND), pointer :: config_horizontal_operator, config_tangential_reconstruction, &
+                                          config_ke_reconstruction
+      logical, pointer :: config_edge_midpoint_flux
+      logical :: consistent
+
+      ierr = 0
+      call mpas_pool_get_config(configs, 'config_horizontal_operator', config_horizontal_operator)
+      call mpas_pool_get_config(configs, 'config_tangential_reconstruction', config_tangential_reconstruction)
+      call mpas_pool_get_config(configs, 'config_ke_reconstruction', config_ke_reconstruction)
+      call mpas_pool_get_config(configs, 'config_edge_midpoint_flux', config_edge_midpoint_flux)
+
+      select case (trim(config_horizontal_operator))
+      case ('trsk')
+         consistent = .false.
+      case ('consistent')
+         consistent = .true.
+      case default
+         call mpas_log_write('config_horizontal_operator = '''//trim(config_horizontal_operator)// &
+                             ''' is not supported, use ''trsk'' or ''consistent''.', messageType=MPAS_LOG_ERR)
+         ierr = 1
+         return
+      end select
+
+      if (trim(config_tangential_reconstruction) == 'suite') then
+         if (consistent) then
+            config_tangential_reconstruction = 'perot'
+         else
+            config_tangential_reconstruction = 'trsk'
+         end if
+      end if
+      if (trim(config_ke_reconstruction) == 'suite') then
+         if (consistent) then
+            config_ke_reconstruction = 'lsq2'
+         else
+            config_ke_reconstruction = 'trsk'
+         end if
+      end if
+      if (consistent) config_edge_midpoint_flux = .true.
+
+      call mpas_log_write('Horizontal operators (config_horizontal_operator = '''//trim(config_horizontal_operator)// &
+                          '''): config_tangential_reconstruction = '''//trim(config_tangential_reconstruction)// &
+                          ''', config_ke_reconstruction = '''//trim(config_ke_reconstruction)// &
+                          ''', config_edge_midpoint_flux = $l', logicArgs=(/config_edge_midpoint_flux/))
+
+   end subroutine atm_horizontal_operator_resolve
 
 
    !-----------------------------------------------------------------------

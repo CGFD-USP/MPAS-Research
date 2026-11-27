@@ -104,6 +104,7 @@ module atm_core_interface
       use mpas_dmpar
       use mpas_derived_types, only : mpas_pool_type, mpas_io_context_type, MPAS_streamInfo_type
       use mpas_pool_routines, only : mpas_pool_get_config, mpas_pool_get_package
+      use mpas_atm_consistent_operators, only : atm_horizontal_operator_resolve
 
 #ifdef DO_PHYSICS
       use mpas_atmphys_control
@@ -133,6 +134,12 @@ module atm_core_interface
       character(len=StrKIND) :: attvalue
       integer :: local_ierr
 
+
+      ! the packages of the operator options read their resolved values
+      call atm_horizontal_operator_resolve(configs, ierr)
+      if (ierr /= 0) then
+         return
+      end if
 
       ierr = atm_setup_packages_when(configs, packages)
       if (ierr /= 0) then
