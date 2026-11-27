@@ -12,8 +12,10 @@
 #   trsk-cellke-consistent, trsk-cellke-lsq2    as trsk-newke-*, cell kinetic energy alone
 #   consistent-trskke       T(Cons)-KE(MPAS)  perot       trsk            default
 #   trsk-cellvel            MPAS with the Perot cell wind (config_cell_wind_reconstruction = 'perot'), physics and output
+#   preset-consistent       T(Cons)-KE(LSq2)-F(Cons) through config_horizontal_operator = 'consistent' alone
 scheme_options() {
   local tangential ke blend cell=
+  [ "$1" != preset-consistent ] || { echo "config_horizontal_operator = 'consistent'"; return 0; }
   case ${1%+em} in
     trsk) tangential=trsk ke=trsk blend=blend ;;
     trsk-cellvel) tangential=trsk ke=trsk blend=blend cell=perot ;;

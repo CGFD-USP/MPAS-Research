@@ -32,6 +32,11 @@ def scheme_logged(log, options):
         "config_cell_wind_reconstruction = 'perot'": "Cell velocity from the perot reconstruction",
         "config_cell_wind_reconstruction = 'lsq2'": "Cell velocity from the lsq2 reconstruction",
     }
+    if "config_horizontal_operator = 'consistent'" in options:
+        for k, v in (("config_tangential_reconstruction", "perot"), ("config_ke_reconstruction", "lsq2")):
+            if k not in options:
+                options += f"\n{k} = '{v}'"
+        options += "\nconfig_edge_midpoint_flux = true"
     ke = re.search(r"config_ke_reconstruction = '(\w+)'", options)
     if ke and ke.group(1) != "trsk":
         marks["ke"] = f"Kinetic energy and cell velocity from the {ke.group(1)} reconstruction"

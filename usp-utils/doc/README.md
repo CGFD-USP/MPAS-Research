@@ -28,13 +28,17 @@ round-off on NCAR meshes).
 
 | option | default | meaning |
 |---|---|---|
-| `config_tangential_reconstruction` | `'trsk'` | tangential wind of an edge in the Coriolis term and in the diagnosed `v`: from `weightsOnEdge` (`'trsk'`), or as the mean of the Perot velocities of its two cells along the edge, with the weight of the edge itself (`'perot'`) |
-| `config_ke_reconstruction` | `'trsk'` | kinetic energy at cells and vertices from the squares of the edge winds (`'trsk'`), or from the wind vector reconstructed with the Perot weights (`'perot'`) or a second-order least-squares fit (`'lsq2'`). With `'perot'` and `'lsq2'` the same reconstruction gives the cell wind `uReconstruct*` |
+| `config_horizontal_operator` | `'trsk'` | the operators at once: those of MPAS-A (`'trsk'`), or the consistent ones (`'consistent'`), i.e. `config_tangential_reconstruction = 'perot'`, `config_ke_reconstruction = 'lsq2'` and `config_edge_midpoint_flux = .true.`. It sets the two reconstructions left at `'suite'`, and with `'consistent'` turns on the midpoint flux |
+| `config_tangential_reconstruction` | `'suite'` | tangential wind of an edge in the Coriolis term and in the diagnosed `v`: from `weightsOnEdge` (`'trsk'`), or as the mean of the Perot velocities of its two cells along the edge, with the weight of the edge itself (`'perot'`); `'suite'` takes it from `config_horizontal_operator` |
+| `config_ke_reconstruction` | `'suite'` | kinetic energy at cells and vertices from the squares of the edge winds (`'trsk'`), or from the wind vector reconstructed with the Perot weights (`'perot'`) or a second-order least-squares fit (`'lsq2'`). With `'perot'` and `'lsq2'` the same reconstruction gives the cell wind `uReconstruct*`; `'suite'` takes it from `config_horizontal_operator` |
 | `config_cell_wind_reconstruction` | `'ke'` | cell wind `uReconstruct*` of the physics and the output: from the reconstruction of `config_ke_reconstruction` (`'ke'`, the radial basis functions of MPAS with `'trsk'`), or from the Perot weights (`'perot'`) or the least-squares fit (`'lsq2'`). A value other than `'ke'` needs `config_ke_reconstruction = 'trsk'` or the same value, so with `'trsk'` it changes only the cell wind |
 | `config_ke_cell_weight` | `0.625` | weight of the cell estimate in the blend with the vertex estimates, which get one minus this weight |
-| `config_edge_midpoint_flux` | `.false.` | fluxes of mass, `theta_m` and `w` in the large-step divergences, and the mass flux of the scalar transport, at the midpoint of the Voronoi edge instead of the edge point |
+| `config_edge_midpoint_flux` | `.false.` | fluxes of mass, `theta_m` and `w` in the large-step divergences, and the mass flux of the scalar transport, at the midpoint of the Voronoi edge instead of the edge point; always on with `config_horizontal_operator = 'consistent'` |
 
-The model log lists the reconstructions in use, for example `Tangential velocity from the Perot velocities of the cells`.
+`config_horizontal_operator = 'consistent'` alone gives T(Cons)-KE(LSq2)-F(Cons); a reconstruction set to a value other
+than `'suite'` overrides it, e.g. `config_ke_reconstruction = 'perot'` gives T(Cons)-KE(Cons)-F(Cons). The model log
+prints the resolved operators in one line (`Horizontal operators (config_horizontal_operator = ...)`) and lists the
+reconstructions in use, for example `Tangential velocity from the Perot velocities of the cells`.
 The reconstructions need a spherical mesh.
 
 ## The schemes of the paper
